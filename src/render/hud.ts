@@ -5,10 +5,11 @@ import { hasPendingActBossChest } from "../sim/rewards";
 import type { SimState } from "../sim/types";
 import { currentLocale, t, type Locale } from "./i18n";
 import { goalText, rewardDetail, rewardTitle } from "./localize";
-import { syncPanels } from "./panels";
+
+const htmlCache = new WeakMap<HTMLElement, string>();
 
 export function updateHud(root: HTMLElement, state: SimState): void {
-  if (state.roster.started === false || state.heroes.length === 0) return updateStarterHud(root, state);
+  if (state.roster.started === false || state.heroes.length === 0) return updateStarterHud(root);
   const needed = expForLevel(state.player.level);
   const ratio = Math.max(0, Math.min(1, state.player.exp / needed));
   const hpRatio = Math.max(0, Math.min(1, state.player.hp / state.player.maxHp));
@@ -16,31 +17,29 @@ export function updateHud(root: HTMLElement, state: SimState): void {
   const boss = combatStatus(state, locale);
   const threat = enemyPowerStage(progressLevel(state.progress, state.player.level)).stage;
   const region = goalText(regionFor(state.progress).name, locale);
-  root.innerHTML = [
+  setHtml(root, [
     `<div class="hud-row"><b>Lv ${state.player.level}</b><span>${state.player.gold}G</span></div>`,
     `<div class="hud-vital"><span>HP ${hpText(state)}</span><span>EXP ${state.player.exp}/${needed}</span></div>`,
     `<div class="hud-bar hud-hp"><i style="width:${Math.round(hpRatio * 100)}%"></i></div>`,
     `<div class="hud-bar hud-exp"><i style="width:${Math.round(ratio * 100)}%"></i></div>`,
     `<div class="hud-sub">A${state.progress.act}-${state.progress.stage} T${state.progress.difficulty} · ${region} · ${threatLabel(locale)} S${threat} · ${boss}</div>`,
-  ].join("");
+  ].join(""));
   syncGoalFeed(state);
   syncRewardFeed(state);
-  syncPanels(state);
 }
 
 function hpText(state: SimState): string {
   return `${Math.ceil(Math.max(0, state.player.hp))}/${state.player.maxHp}`;
 }
 
-function updateStarterHud(root: HTMLElement, state: SimState): void {
-  root.innerHTML = [
+function updateStarterHud(root: HTMLElement): void {
+  setHtml(root, [
     `<div class="hud-row"><b>새 게임</b><span>0G</span></div>`,
     `<div class="hud-bar"><i style="width:0%"></i></div>`,
     `<div class="hud-sub">캐릭터 선택 · 장비 없음 · 펫 없음</div>`,
-  ].join("");
+  ].join(""));
   hideGoalFeed();
   ensureRewardFeed().hidden = true;
-  syncPanels(state);
 }
 
 export function combatStatus(state: SimState, locale: Locale = currentLocale()): string {
@@ -51,14 +50,14 @@ export function combatStatus(state: SimState, locale: Locale = currentLocale()):
 
 function syncGoalFeed(state: SimState): void {
   const feed = ensureGoalFeed();
-  feed.hidden = false;
-  feed.innerHTML = visibleGoals(state).map(renderGoal).join("");
+  setHidden(feed, false);
+  setHtml(feed, visibleGoals(state).map(renderGoal).join(""));
 }
 
 function hideGoalFeed(): void {
   const feed = ensureGoalFeed();
-  feed.hidden = true;
-  feed.innerHTML = "";
+  setHidden(feed, true);
+  setHtml(feed, "");
 }
 
 function ensureGoalFeed(): HTMLElement {
@@ -79,8 +78,8 @@ function renderGoal(goal: ReturnType<typeof visibleGoals>[number]): string {
 function syncRewardFeed(state: SimState): void {
   const feed = ensureRewardFeed();
   const rows = state.rewards.history.slice(0, 3).map(renderReward).join("");
-  feed.hidden = rows.length === 0;
-  feed.innerHTML = rows;
+  setHidden(feed, rows.length === 0);
+  setHtml(feed, rows);
 }
 
 function ensureRewardFeed(): HTMLElement {
@@ -100,6 +99,16 @@ function renderReward(entry: SimState["rewards"]["history"][number]): string {
 
 function escapeText(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+}
+
+function setHtml(root: HTMLElement, html: string): void {
+  if (htmlCache.get(root) === html) return;
+  root.innerHTML = html;
+  htmlCache.set(root, html);
+}
+
+function setHidden(root: HTMLElement, hidden: boolean): void {
+  if (root.hidden !== hidden) root.hidden = hidden;
 }
 
 function threatLabel(locale: Locale): string {

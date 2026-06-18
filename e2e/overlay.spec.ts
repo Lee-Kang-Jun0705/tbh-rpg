@@ -108,6 +108,7 @@ test("real-time loop advances without manual stepping", async ({ page, baseURL }
   const later = await snapshot(page);
 
   expect(later.tick).toBeGreaterThan(first.tick);
+  expect(later.tick - first.tick).toBeLessThanOrEqual(30);
 });
 
 test("panels stay above the bottom play band", async ({ page, baseURL }) => {

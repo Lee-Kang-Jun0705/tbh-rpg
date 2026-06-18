@@ -10,10 +10,14 @@ import type { ClassFrameCell, ClassFrameData, ClassFrameSet, RenderAssets } from
 const frameData = classFrames as ClassFrameData;
 const HERO_MOTIONS: Motion[] = ["idle", "walk", "attack", "skill", "hit", "dead"];
 const MONSTER_FAMILIES = [...new Set(monsterKinds.map((monster) => monsterFamily(monster.id)))];
+const AUDIT_REFRESH_TICKS = 6;
 
 export function renderAssetAuditOverlay(stage: HTMLElement, assets: RenderAssets, tick: number): void {
   if (!assetAuditEnabled()) return removeAssetAudit(stage);
   const board = assetAuditBoard(stage);
+  const bucket = `${Math.floor(tick / AUDIT_REFRESH_TICKS)}`;
+  if (board.dataset.auditBucket === bucket) return;
+  board.dataset.auditBucket = bucket;
   board.replaceChildren(
     auditHeader(),
     auditSection("Characters", heroCards(assets, tick), `${heroClasses.length}/10`),

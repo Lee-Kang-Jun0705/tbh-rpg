@@ -58,6 +58,8 @@ import { createInitialState, loadState, localStorageStore, resetSavedState, save
 import type { GameRuntime } from "./types";
 
 const STEP_SECONDS = 1 / 30;
+const LOOP_MAX_SECONDS = 0.25;
+const LOOP_RENDER_MS = 1000 / 30;
 const WORLD_SPEED = 54;
 const WORLD_WRAP = 2172;
 
@@ -109,10 +111,14 @@ function advanceWorld(worldX: number): number {
 
 function startLoop(runtime: GameRuntime, canvas: HTMLCanvasElement, stage: HTMLElement, hud: HTMLElement): void {
   let last = performance.now();
+  let lastRender = last;
+  let accumulator = 0;
   const renderFrame = (now: number) => {
-    advanceRuntime(runtime, (now - last) / 1000);
+    accumulator = advanceLoop(runtime, accumulator, (now - last) / 1000);
     last = now;
+    if (now - lastRender < LOOP_RENDER_MS) return;
     renderAll(runtime, canvas, stage, hud);
+    lastRender = now;
   };
   const frame = (now: number) => {
     renderFrame(now);
@@ -121,8 +127,19 @@ function startLoop(runtime: GameRuntime, canvas: HTMLCanvasElement, stage: HTMLE
   requestAnimationFrame(frame);
   window.setInterval(() => {
     const now = performance.now();
-    if (now - last > 240) renderFrame(now);
+    if (now - last <= 240) return;
+    renderFrame(now);
   }, 250);
+}
+
+function advanceLoop(runtime: GameRuntime, accumulator: number, seconds: number): number {
+  if (runtime.paused) return 0;
+  let next = accumulator + Math.max(0, Math.min(seconds, LOOP_MAX_SECONDS));
+  while (next >= STEP_SECONDS) {
+    tickRuntime(runtime);
+    next -= STEP_SECONDS;
+  }
+  return next;
 }
 
 function renderAll(runtime: GameRuntime, canvas: HTMLCanvasElement, stage: HTMLElement, hud: HTMLElement, forcePanel = false): void {

@@ -1296,6 +1296,7 @@ async function exerciseStashPolicyDrop(browser, url, snap, screenshotPath) {
     await policyPage.addInitScript(writeSave, buildStashPolicySave(snap));
     await policyPage.goto(url);
     await policyPage.waitForFunction(() => Boolean(window.render_game_to_text), null, { timeout: 15000 });
+    await policyPage.evaluate(() => window.togglePause?.());
     const before = JSON.parse(await policyPage.evaluate(() => window.render_game_to_text?.() ?? "{}"));
     await policyPage.evaluate(() => window.openRewardChest?.());
     await policyPage.evaluate(ensurePanelOpen, { panel: "stash", marker: "보관함" });
@@ -1317,6 +1318,7 @@ async function exerciseStashOverflow(browser, url, snap, screenshotPath) {
     await overflowPage.addInitScript(writeSave, buildStashOverflowSave(snap));
     await overflowPage.goto(url);
     await overflowPage.waitForFunction(() => Boolean(window.render_game_to_text), null, { timeout: 15000 });
+    await overflowPage.evaluate(() => window.togglePause?.());
     const before = JSON.parse(await overflowPage.evaluate(() => window.render_game_to_text?.() ?? "{}"));
     await overflowPage.evaluate(() => window.openRewardChest?.());
     await overflowPage.evaluate(ensurePanelOpen, { panel: "stash", marker: "보관함" });
