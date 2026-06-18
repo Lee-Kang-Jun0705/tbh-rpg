@@ -1536,6 +1536,13 @@
 - [x] 배포 검증: `pnpm test` 313, `pnpm exec tsc --noEmit`, `pnpm audit:assets`, `pnpm e2e` 37, `node e2e/render-check.mjs` VERDICT PASS, `cargo test` 3, `pnpm app:dock`, `pnpm app:verify-bounds` bottom_gap 0
 - [x] 공개 배포: GitHub main push 완료, `v0.1.1` macOS zip/sha256 공개 릴리스 생성
 
+## Phase 158-A GitHub 공개 README/스크린샷 정리 — 완료 (2026-06-19)
+
+- [x] 결손 확인: 공개 README가 짧아 게임 목적, MacBook 하단 오버레이 동작, 기능 목록, 설치 흐름, 스크린샷이 부족했음
+- [x] 문서 보강: `README.md`를 한국어 중심 소개/설치/기능/조작/개발/검증/무료 배포 경계 구조로 확장
+- [x] 스크린샷 보강: 개인 정보가 보이는 macOS 데스크톱 캡처는 제외하고 GitHub 표시용 sanitized 브라우저 캡처 4장을 `docs/readme-assets/`에 추가
+- [x] GitHub 보강: 저장소 설명과 릴리스 노트를 README와 같은 방향으로 갱신
+
 ## 세션 주요 해결 (2026-06-14)
 
 - **모니터 잘림**: tauri set_position이 노치+멀티모니터에서 실제 NSWindow와 어긋남 → objc `NSWindow setFrame`(NSScreen.visibleFrame + 노치 보정)으로 본체/보조 표시. 모니터 전환 ⌘⇧].
