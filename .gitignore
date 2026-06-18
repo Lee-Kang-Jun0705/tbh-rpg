@@ -1,0 +1,37 @@
+node_modules/
+dist/
+src-tauri/target/
+.DS_Store
+*.log
+
+# Local package/cache state
+.pnpm-store/
+.playwright-cli/
+.vscode/
+
+# Verification and generated review output
+output/
+screenshots/
+test-results/
+scripts/__pycache__/
+
+# Release artifacts
+release/
+*.app/
+*.dmg
+*.zip
+
+# Non-runtime or provenance-pending assets
+src/assets/icons/
+src/assets/monsters/
+src/assets/bg/floor_*.png
+src/assets/bg/image2_raw/
+src/assets/bg/image2_long_raw/
+src/assets/bg/generated/chroma/
+src/assets/bg/generated/grounds/
+src/assets/bg/themes/
+src/assets/effects/oga_explosion_16/
+src/assets/effects/slash_pixel_sheet.png
+src/assets/tauri.svg
+src/assets/typescript.svg
+src/assets/vite.svg

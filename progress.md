@@ -1,0 +1,496 @@
+Original prompt: 1단계 PoC 통합. 투명 데스크탑 오버레이에 마법사 캐릭터가 떠서 자동 전투, 골드/경험치, 레벨업, 세이브 유지가 보이게 구현.
+
+## Progress
+
+- [x] `src/sim/tick.ts`의 `step(state, dt)`를 프론트 루프에 연결.
+- [x] `player_mage_sheet.png` 알파 기반 슬라이스 JSON 생성.
+- [x] Canvas 렌더, HUD, localStorage 저장/복원 추가.
+- [x] Tauri main 창 하단 띠 배치와 dock 직접 클릭 조작 추가.
+- [x] Playwright e2e 스펙 추가. 자체 서버는 실행하지 않음.
+
+## Notes
+
+- 현재 배포 앱은 하단 dock 직접 클릭을 기본으로 하고, 패널 조작 시 하단 640px 창으로 확장한다.
+- e2e는 `E2E_URL` 또는 기본 `http://127.0.0.1:1420`을 대상으로 한다.
+
+- [x] 하단 stage용 parallax worldX 배경 레이어와 DOM 전투 이펙트 큐 연결.
+- [x] 검증: pnpm test, pnpm tsc --noEmit, pnpm build, pnpm sim:determinism.
+
+- [x] TBH 원작 대비 Phase 5-A 업적 시스템 추가: 56개 업적 정의, 누적 처치/보스/골드/최고레벨, A키 업적 패널.
+- [x] 검증: pnpm test(51), pnpm tsc --noEmit, pnpm build, pnpm sim:determinism, node e2e/render-check.mjs.
+- [x] TBH 원작 대비 Phase 5-B 몬스터 풀 확장: 54종 정의, 레벨별 스폰 다양성 테스트, render-check PASS.
+- [x] 검증: pnpm test(53), pnpm tsc --noEmit, pnpm build, pnpm sim:determinism, node e2e/render-check.mjs.
+- [x] TBH 원작 대비 Phase 5-C 아이템 카탈로그 확장: 528개 템플릿, makeItem templateId 연결, render-check PASS.
+- [x] 검증: pnpm test(55), pnpm tsc --noEmit, pnpm build, pnpm sim:determinism, node e2e/render-check.mjs.
+- [x] TBH 원작 대비 Phase 6-A 로컬 거래소 구현: market listings/buy/sell/refresh, M키 패널, render-check PASS.
+- [x] 검증: pnpm test(59), pnpm tsc --noEmit, pnpm build, pnpm sim:determinism, node e2e/render-check.mjs.
+- [x] TBH 원작 대비 Phase 6-B 보조 시스템 구현: 펫 처치 해금/패시브, 완료 스테이지 포탈, 거래소 구매품 우편 배송/수령.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(63), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs.
+- [x] 투명 오버레이 배경 보완: 크로마키 contact sheet 기반 10개 테마 알파 PNG, canvas/body/stage 투명화, 단일 월드 스트립 렌더.
+- [x] 배경 검증: green_left 0, edge_diff 0, pnpm tsc/test/build/sim PASS, render-check VERDICT PASS, 인앱 브라우저 새로고침.
+- [x] TBH 원작 대비 Phase 7-A Cube 확장: 레벨, 각인, 장식, 명문, 연금 구현. 옵션은 장비 스탯/전투 스탯/아이템 점수/저장/UI에 실제 반영.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(68), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] TBH 원작 대비 Phase 7-B Cube Removal/Offering 구현: 옵션 제거, 골드 비용, 봉헌 보상 장비, save version 12, C키 패널 연결.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(70), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] TBH 원작 대비 Phase 8-A Trading Ship 구현: 장비 선적, readyTick 대기, 수금, save version 13, M키 거래소 패널 연결.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(72), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] TBH 원작 대비 Phase 9-A Rune Tree 골드/다단계 성장 구현: ranks/goldSpent, 4개 골드 룬, 보상/스탯 실제 반영, save version 14, R키 패널 연결.
+- [x] 배경 제거 재검수 루프 추가: `pnpm audit:bg`로 10개 테마 green_left 0, edge_diff 0, ground max_alpha 0 확인.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(74), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] TBH 원작 대비 Phase 10-A 후반 보스 다양성/난이도 업적 구현: 120개 bossId/title, 8개 패턴, 보스 전투 수치 반영, T1~T4 클리어 업적.
+- [x] 렌더 검수 확장: 보스 라벨 DOM과 `bossId/bossTitle/bossPattern` readback, 거래소 검수 자금 확보 루프 보강.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(78), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/11-boss.png 확인.
+- [x] TBH 원작 대비 Phase 11-A Rune Tree 후속 브랜치 구현: 파티 5인 확장, 스킬 슬롯 3개, 상자 보상, 오프라인 수령, save version 15.
+- [x] 배경 제거 재발 방지 루프 강화: `pnpm bg:refine`로 top-edge 접촉 제거 후 `pnpm audit:bg`에서 green_left 0, edge_diff 0, top_contact 0, ground max_alpha 0 확인.
+- [x] 렌더 검수 확장: R 패널 12룬/상자/오프라인 버튼, 5인 formation, skillSlots 3, 기존 Cube/Market/Boss 회귀까지 readback PASS.
+- [x] 검증: pnpm bg:refine && pnpm audit:bg, pnpm tsc --noEmit, pnpm test(82), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 룬 패널 표시.
+- [x] TBH 원작 대비 Phase 12-A 희귀도 사다리 구현: Common~Cosmic 10등급, legacy rank 호환, Cosmic 7 affix, 고등급 장비 업적 6개 추가.
+- [x] 렌더 검수 확장: 거래소/우편 생성 아이템 rarity가 original tier인지 readback, 기존 56개 업적 총량 유지 확인.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(84), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] TBH 원작 대비 Phase 13-A 업적 세부 조건 구현: 일반/보스 상자 개봉, Cube Lv50, 합성 등급, 장식/각인/명문 T5, Last Stand/Solo/Duo 클리어 추적.
+- [x] 저장 보존: rewards/cube/achievements 새 필드와 save version 16 마이그레이션 테스트 갱신.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(86) PASS.
+- [x] TBH 원작 대비 Phase 14-A 보스 패턴 스킬 구현: 8개 패턴별 추가 피해/흡혈/재생/넉백/저주 효과와 boss_* 시각 이벤트 연결.
+- [x] 렌더 검수 확장: 보스 라벨뿐 아니라 `boss_*` 이벤트 발생까지 render-check에서 readback.
+- [x] 배경 제거 루프 재실행: `pnpm bg:refine` 후 `pnpm audit:bg`에서 10개 테마 green_left 0, edge_diff 0, top_contact 0, ground max_alpha 0 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(88), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] TBH 원작 대비 Phase 15-A 업적 세부 조건 보완: act boss 상자 보유/개봉 분리, Nightmare 3-10 act boss 노히트 추적, save version 17.
+- [x] 원작형 56개 업적 유지: 내부형 roster 업적과 최상위 골드 마일스톤을 act boss box/no-hit으로 교체.
+- [x] R 패널 상자 요약 보완: 전체 상자와 Normal/Stage Boss/Act Boss 타입별 수량 표시.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(90), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/04-runes.png 확인.
+- [x] 배경 제거 루프 강화: `pnpm bg:refine && pnpm audit:bg`에서 10개 테마 green_left 0, top_contact 0, bottom_contact 0, dense_bottom_rows 0, ground max_alpha 0 확인.
+- [x] TBH 원작 대비 Phase 16-A 업적 보완: `stageStartedTick` 기반 10초 이내 스테이지 클리어 업적, save version 18.
+- [x] 원작형 56개 업적 유지: 고급 골드 마일스톤 1개를 `In the Blink of an Eye`로 교체.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(91), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 A 패널 `In the Blink of an Eye` readback.
+- [x] TBH 원작 대비 Phase 17-A 업적 보완: 같은 아이템에 명문 100회 시도 업적, save version 19.
+- [x] 기존 명문 1회 제한을 수정해 명문만 같은 item id 재시도/덮어쓰기 가능, 장비별 `inscriptionAttempts`와 Cube best 기록 보존.
+- [x] 원작형 56개 업적 유지: generic boss 100회 마일스톤을 `Obsession? No, Dedication.`으로 교체.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(92), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 A 패널 `Obsession? No, Dedication.` readback.
+- [x] TBH 원작 대비 Phase 18-A 업적 보완: `The Perfectionist` 장비 전체 2/2/2 옵션 완성 업적, save version 20.
+- [x] Cube 옵션을 1회 제한에서 2칸 누적 모델로 변경하고 장비 카드/추출 버튼에 `각인/장식/명문 n/2` 진행도 표시.
+- [x] 원작형 56개 업적 유지: generic boss 50회 마일스톤을 `The Perfectionist`로 교체.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(93), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 A 패널 `The Perfectionist` readback.
+- [x] TBH 원작 대비 Phase 19-A 업적 보완: Steam 공식 56개 이름과 기존 구현 상태값 기반 업적 대조 반영, save version 21.
+- [x] generic 진행/처치/성장/보스/환생/저골드/Immortal 장비 업적 제거, 공식 stage/kill/level/gold/difficulty/펫/사제/거래선/Cube/연금/추출/봉헌/4영웅 Lv50/Tier1 업적으로 교체.
+- [x] 액세서리 제작 업적용 `craftedAccessories`, `bestCraftedAccessoryRank` 저장 및 craft accessory 갱신 추가.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(96), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 A 패널 공식 업적 readback.
+- [x] TBH 원작 대비 Phase 20-A 업적 조건 보완: stage/difficulty clear와 gear obtain을 bossKills/current equipment 추정 대신 영구 이력으로 저장, save version 22.
+- [x] `clearedStages`, `clearedDifficulties`, `obtainedRarities`를 AchievementState에 추가하고 보스 처치 전 stage/difficulty 기록 및 장비 희귀도 이력 흡수 구현.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(98), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 A 패널 공식 업적/no generic readback.
+- [x] TBH 원작 대비 Phase 21-A 장비 획득 업적 경로 보완: 우편/거래소 구매/Cube 제작·봉헌/전투 드랍 장비를 착용 여부와 무관하게 `obtainedRarities`에 기록.
+- [x] 검증: pnpm audit:bg, pnpm tsc --noEmit, pnpm test(99), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 A 패널 공식 장비 업적/no generic readback.
+- [x] Phase 22-A 배경 제거 루프 강화: lower_strong_rows/lower_strong_width/edge_chroma 감사 기준 추가, 하단 바닥판 페이드 제거, edge chroma seam 제거, 10개 PNG 재정제.
+- [x] TBH 원작 대비 Phase 22-A 상자 장비 보상 루프 보완: normal/boss/act boss box 개봉 시 장비 생성, 자동장착, 획득 rarity 이력 기록.
+- [x] 검증: pnpm bg:refine && pnpm audit:bg, pnpm tsc --noEmit, pnpm test(100), pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/02-after-combat.png 확인, 인앱 브라우저 backdrop/floorOpacity/error readback.
+- [x] Phase 23-A 보스 패턴별 전용 FX 스프라이트 보완: 8개 boss pattern을 8개 고유 effect sprite로 매핑하고 미연결 FX asset 로드.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(101), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/11-boss.png 확인.
+- [x] Phase 24-A Rune Tree 후반 전리품 브랜치 보완: treasure-map/star-chart/boss-contract 룬 추가, 전투 드랍/상자 희귀도/보스 상자 진행에 실제 반영.
+- [x] R 패널 15룬 표시 밀도 보완 및 render-check 확장: 신규 룬 구매/효과/패널 fit readback까지 VERDICT PASS.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(104), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/04-runes.png 확인.
+- [x] Phase 25-A 보상 결과 UI 로그 보강: RewardState.history/save version 23 추가, 상자/거래/우편/선적/오프라인 결과를 최근 8개로 저장.
+- [x] 좌상단 최근 3개 reward feed 렌더링과 render-check readback 추가: `rewardFeed.pass=true`, screenshots/08-mailbox.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(104), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 26-A 후반 진행 목표 UI 압축: `visibleGoals` 추가, 다음 보스/120보스/다음 장비 등급 목표 칩 3개 상단 표시.
+- [x] 목표 칩이 열린 우측 패널과 겹치지 않도록 배치하고 render-check에 `goalFeed.pass=true` 겹침 검수 추가.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(106), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/08-mailbox.png 확인.
+- [x] Phase 27-A Steam v1.00.13 Act Boss chest 게이트 보완: Act Boss chest 수령 전 다음 Act Boss battle이 시작되지 않도록 스폰 게이트 추가.
+- [x] HUD에 `ACT 상자 대기` 상태 표시를 추가하고 render-check에 대기 HUD/보스 0 → 상자 열기 → BOSS/보스 1 readback 검수를 추가.
+- [x] 배경 제거 루프 재검수: BACKGROUND_ALPHA_PASS themes=10 grounds=10, lower_strong/edge_chroma 포함 모든 기준 0.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(108), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 127.0.0.1:1420 새로고침 확인.
+- [x] Phase 28-A Steam v1.00.13 Alchemy 골드 Rune buff 표시 보완: 연금 골드에 골드 룬 보너스를 적용하고 `+nG` 표시 이벤트를 같은 값으로 생성.
+- [x] 즉시 액션 이벤트도 DOM floating text/FX로 수집되도록 updateState 보완, render-check에 `alchemyVisual.pass=true` 추가.
+- [x] 배경 제거 루프 재검수 유지: BACKGROUND_ALPHA_PASS themes=10 grounds=10.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(109), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 새로고침 확인.
+- [x] Phase 29-A Steam v1.00.13 reconnect invalid chest 방지: 로드 시 죽은 적 제거, chestProgress fractional 정규화, save version 24 반영.
+- [x] RED/GREEN: stale dead boss save가 재접속 후 상자를 다시 지급하지 않음, corrupted/legacy chestProgress 정수부 제거.
+- [x] 배경 제거 루프 재검수 유지: BACKGROUND_ALPHA_PASS themes=10 grounds=10.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(111), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 새로고침 확인.
+- [x] Phase 30-A Steam v1.00.13 legacy 비합성 장비 옵션 적용: `synthesizable:false` 장비는 합성만 막고 각인/장식/명문은 적용되도록 분리.
+- [x] Cube 패널도 같은 판정으로 `비합성` 라벨, 합성 버튼 disabled, 옵션 버튼 enabled를 render-check에서 확인.
+- [x] 배경 제거 루프 재검수 유지: BACKGROUND_ALPHA_PASS themes=10 grounds=10.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(112), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 새로고침 확인.
+- [x] Phase 31-A Steam Market 선적 슬롯/간격 제한: Trade Ship에 4개 슬롯과 슬롯별 8시간 tick 재등록 제한 추가, save version 25 반영.
+- [x] Market 패널에 `슬롯 n/4`, 다음 선적 가능 상태, `S1~S4` 선적 라벨을 표시하고 render-check `slotUi.pass=true`로 확인.
+- [x] 배경 제거 루프 재검수 유지: BACKGROUND_ALPHA_PASS themes=10 grounds=10.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(113), pnpm sim:determinism, pnpm audit:bg, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 새로고침 확인.
+- [x] Phase 32-A Steam v1.00.12 우편함 갱신 쿨다운: 첫 수신 즉시 가능, 이후 5초 tick 대기/버튼 disabled, save version 26 반영.
+- [x] 배경 제거 반복 루프 명령 추가: `pnpm bg:loop`이 정제→감사를 반복하고 `BACKGROUND_LOOP_PASS attempts=1`로 10개 테마/ground 통과 확인.
+- [x] RED/GREEN: 우편함 수신 쿨다운 테스트 추가 후 전체 vitest 114 통과, render-check `mailboxAction.cooldown.pass=true`.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(114), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 우편함 패널 `즉시 가능/수신` readback.
+- [x] Phase 33-A Steam v1.00.12 Act Boss Chest 액세서리 보상: 공지 대상 단계에서 액세서리 슬롯 확률을 높여 누락 보상 경로 보완.
+- [x] RED/GREEN: Nightmare 2-10, Hell 1-10/3-10, Torment 1-10/2-10/3-10 액세서리 보상 테스트 추가, 전체 vitest 115 통과.
+- [x] render-check에 `actBossAccessory.pass=true` 추가: Act 보스 상자에서 `Common 별빛 목걸이` accessory 지급 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(115), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 34-A Steam v1.00.12 보유 상자 우편함 이전: legacy save의 보유 상자를 우편함 메시지로 이전하고 수령 시 rewards로 복구.
+- [x] RED/GREEN: v25 save의 N2/B1/A1 상자가 mailbox `보유 상자 이전`으로 이동하고 claim 후 chests=4가 되는 테스트 추가, 전체 vitest 116 통과.
+- [x] render-check에 `chestMailAction.pass=true` 추가: 우편 패널 `상자 · N2/B1/A1`, 수령 후 `상자 우편 수령` history 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(116), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 35-A Steam v1.00.12 Cube 미해금 클래스 장비 제한: 기본 3직업 해금 상태의 Cube 제작/봉헌 무기 후보에서 rogue dagger를 제외.
+- [x] RED/GREEN: seed 9 Cube weapon craft가 dagger를 만들던 문제를 테스트로 재현 후 roster 기반 item type 필터로 보완, 전체 vitest 117 통과.
+- [x] render-check에 `lockedCubeAction.pass=true` 추가: locked roster에서 제작 결과 `axe`, 패널에 `단검` 미표시 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(117), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 36-A Steam v1.00.12 전사 첫 보상 검 지급: 원작 Knight 첫 보상 Sword 항목을 로컬 warrior 리더 첫 상자 보정으로 구현.
+- [x] RED/GREEN: seed 1 전사 리더 첫 상자가 bow를 주던 문제를 테스트로 재현 후 `rewards.opened === 0` warrior 보상만 weapon/sword로 강제, 전체 vitest 118 통과.
+- [x] render-check에 `warriorFirstReward.pass=true` 추가: 보상 `Common 철제 검`, screenshots/14-warrior-first-reward.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(118), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 37-A Steam v1.00.12 비정상 장비 삭제/정리: slot/type 불일치, unknown rarity 장비가 저장/거래소/우편으로 넘어가는 문제를 공용 `normalizeItem` 경로로 차단.
+- [x] RED/GREEN: 비정상 무기/우편/거래소 장비는 삭제되고 정상 방어구는 유지되는 저장 테스트 추가, 전체 vitest 119 통과.
+- [x] render-check에 `invalidItemCleanup.pass=true` 추가: 무효 무기 null, 우편 item null, marketListings 0, screenshots/15-invalid-item-cleanup.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(119), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 38-A Steam v1.00.09 거래소 Unique Stats 표시: 거래소 구매 카드가 affix/고유 스탯 줄을 누락하던 문제를 `itemAffixes` 연결로 보완.
+- [x] RED/GREEN: render-check에서 `시장 어픽스 검` 카드가 `치확 +5%`를 못 보이던 실패를 재현 후 `marketAffixDescription.pass=true`로 통과.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(119), pnpm sim:determinism, pnpm bg:loop, pnpm build, node e2e/render-check.mjs VERDICT PASS, screenshots/16-market-affix.png 확인.
+- [x] Phase 39-A Steam Store Mouse Only Option: 브라우저 `#panel-dock`와 Tauri tray 전체 패널 메뉴로 키보드 없이 주요 패널을 열 수 있게 보완.
+- [x] RED/GREEN: render-check에서 dock 버튼 10개, 거래소/우편함 마우스 전환을 검수하는 `mouseOnlyDock.pass=true` 추가.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(119), pnpm sim:determinism, pnpm bg:loop, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS, screenshots/03-panel.png 확인.
+- [x] Phase 40-A Image2 배경 루프 수정: 도형/PIL fallback과 mflux raw를 제거하고 Image2 PNG 10개 원본만 `src/assets/bg/image2_raw`에서 복구하도록 고정.
+- [x] 배경 제거 QC: green/magenta 잔여 0, edge_diff 0, bottom_contact 0, dense/lower floor 0, ground max_alpha 0으로 `pnpm bg:loop` 및 `pnpm audit:bg` 통과.
+- [x] 검증: pnpm bg:loop, pnpm audit:bg, pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, screenshots/background-alpha-contact-sheet.png 및 screenshots/03-panel.png 확인.
+- [x] Phase 41-A Steam Store Custom Volume Controls: AudioSettings 저장 상태, WebAudio BGM/SFX 엔진, 설정 패널 슬라이더, tray 설정 메뉴 추가.
+- [x] render-check `audioAction.pass=true`: master/bgm/sfx 35/12/88 저장, WebAudio context running, played 260 확인, screenshots/03b-settings.png 확인.
+- [x] Phase 42-A 사용자 피드백 반영: Image2 원본에서 ground 밴드 추출, floor opacity 1 표시, 캐릭터/적 반투명 네모 배경 제거.
+- [x] 게임성 업그레이드: 수동 `강타` 버튼 추가, 적 HP 감소/쿨다운/콤보/slash FX/SFX 연결.
+- [x] 검증: pnpm bg:loop, pnpm tsc --noEmit, pnpm test(126), pnpm sim:determinism, node e2e/render-check.mjs VERDICT PASS, screenshots/02-after-combat.png 및 screenshots/03c-combat.png 확인.
+- [x] Phase 43-A Steam Store Cloud/Stats 대응: `Steam Cloud`는 로컬 백업 슬롯(백업/복원/삭제), `Stats`는 8개 누적 통계 카드로 실제 구현.
+- [x] 설정 패널 로컬 백업, 통계 패널 K 버튼/단축키/tray 경로 추가. render-check `cloudAction.pass=true`, `statsAction.pass=true`, screenshots/03d-cloud.png 및 screenshots/06b-stats.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(129), pnpm sim:determinism, pnpm bg:loop, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 44-A Steam Store 3 Stash Pack 대응: 비장착 상자/우편 장비를 12칸 보관함에 보존하고 추천장착/판매/분해 액션 추가, save version 30.
+- [x] 보관함 패널 B 버튼/단축키/tray 경로 추가, 통계 패널에 보관 현황 반영, render-check `stashAction.pass=true`, screenshots/04b-stash.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(132), pnpm sim:determinism, pnpm bg:loop, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 45-A Image2 바닥/벽 불투명 보정: 하늘 투명은 유지하고 구조물 alpha>=64, ground visible 픽셀은 alpha 255로 고정.
+- [x] ground 감사 기준 강화: max_alpha=255, semi_pixels=0, opaque_pixels>=120, chroma 0. screenshots/background-ground-contact-sheet.png 및 screenshots/02-after-combat.png 확인.
+- [x] 검증: pnpm bg:loop, pnpm tsc --noEmit, pnpm test(132), pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 46-A Steam Class Bundle Hunter/Slayer 대응: 내부 저장 ID는 유지하고 `archer`를 헌터, `rogue`를 슬레이어로 표기/역할 정리.
+- [x] Hunter `사냥덫`은 3개 적 쿨다운 지연, Slayer `처형`은 잃은 체력 비례 피해로 실제 전투 차이를 추가. 파티 패널 DLC/FREE 배지와 render-check `classDlcAction.pass=true`.
+- [x] 검수 보정: 토글형 패널이 readback만 통과하고 스크린샷에서 닫히지 않도록 `ensurePanelOpen` 적용, screenshots/03-panel.png에서 파티 패널 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(135), pnpm sim:determinism, pnpm bg:loop, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 47-A Steam invalid item popup 안내 보완: 무효 장비 정리 결과를 save version 31 `integrity` 상태로 저장하고 우편함 `정리 안내` 카드로 노출.
+- [x] 기존 `normalizeItem` 삭제 기준을 그대로 카운트에 재사용, 확인 버튼은 `acknowledged=true`로 저장되도록 연결.
+- [x] render-check `invalidItemCleanup.pass=true`: 무효 장비 4개 정리 안내 노출, 확인 후 닫힘, screenshots/15-invalid-item-cleanup.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(135), pnpm sim:determinism, pnpm bg:loop, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 48-A Steam EULA/Terms Re-consent 대응: `tbh.consent.v2` 로컬 동의 화면 추가, 동의 후 게임 루프 시작.
+- [x] render-check `consentAction.pass=true`: 최초 동의 화면 노출, 저장값 생성, 게임 시작 확인. screenshots/00-consent.png에서 빈 HUD 제거 확인.
+- [x] 바닥/벽 불투명 재검수: pnpm bg:loop PASS, 10개 ground max_alpha=255 및 semi_pixels=0 유지. screenshots/02-after-combat.png 확인.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(137), pnpm sim:determinism, pnpm bg:loop, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 49-A e2e 실행성 복구: CI=true pnpm install로 store 정규화, @playwright/test 1.61.0 추가, `pnpm e2e`를 로컬 `playwright test e2e`로 고정.
+- [x] overlay e2e를 DOM 렌더러 기준 sprite/background visibility 검수로 보정. 검증: pnpm e2e 2 passed 및 전체 검증 루프 통과.
+- [x] Phase 50-A Image2 배경 3072px 무봉합 스크롤: 숨겨진 RGB 바닥을 alpha 255로 복구하고 backdrop sparse loop, ground mirrored loop strip으로 분리.
+- [x] 배경 감사 기준 강화: 10개 테마/ground size 3072, backdrop edge_diff=0, ground seam_diff=0, semi_pixels=0, bottom_coverage>=0.9.
+- [x] 인앱 브라우저 readback: localhost:1420, theme ivory-citadel, far/floor background-size 3072px, floor opacity 1, console error 0.
+- [x] 검증: pnpm bg:loop, node e2e/render-check.mjs VERDICT PASS, pnpm tsc --noEmit, pnpm test(137), pnpm sim:determinism, pnpm e2e, pnpm build, cargo check.
+- [x] Phase 51-A Image2 6144px 연속 배경: 원경을 6144x200 strip으로 확장하고 바닥은 3072x76 불투명 strip으로 유지.
+- [x] 중앙 흰 줄 보정: alpha 보존형 seam 블렌딩과 needle-gap 제거로 하늘 투명도는 유지하고 성/벽 이음선만 정리.
+- [x] 배경 감사 강화: 6144px 내부 seam, center_needle_diff, empty-column run, ground opaque/semi/chroma 기준을 pnpm bg:loop에 통합.
+- [x] Steam 16개 언어 기반 구현: 동의/설정/HUD/패널 제목 locale 저장, select 16개, render-check en/ko 전환 확인.
+- [x] 인앱 브라우저 readback: localhost:1420, theme ivory-citadel, far 6144px 200px, floor 3072px 76px, floor opacity 1, console error 0.
+- [x] 검증: pnpm bg:loop, pnpm tsc --noEmit, pnpm test(141), pnpm sim:determinism, pnpm e2e, pnpm build, cargo check, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 52-A Image2 긴 통짜 배경: 10개 원본을 2172x724 그대로 유지하고 별도 ground/floor 생성 경로를 제거.
+- [x] 크로마키 배경제거 루프 재정리: strict_chroma=0, ground_layers=0, thin_empty_columns=0으로 `pnpm bg:loop` 통과.
+- [x] DOM 렌더러 단일 `.dom-world-far` 적용, WORLD_WRAP=2172, 캐릭터/몬스터 기준선을 이미지 내부 바닥에 맞춰 0.84로 조정.
+- [x] 시장 어픽스 표기 보정: 임시 affix 이름만 노출하지 않고 실제 스탯명까지 `정밀 치확 +5%`로 표시.
+- [x] 검증: pnpm bg:loop, pnpm tsc --noEmit, pnpm test(146), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 53-A Steam 16개 언어 심화: 룬/큐브/마켓/우편/통계 패널의 대표 한국어 고정 문구를 영어 locale 변환 경로에 연결.
+- [x] `phrase()` 번역 API와 룬 노드명 변환을 추가하고, render-check `languageAction.deep`에서 5개 패널 readback을 검사.
+- [x] RED 확인: `phrase is not a function`, `공격 룬` 미번역 실패 후 구현.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(147), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 54-A Steam 16개 언어 심화: 펫명/보스명/전투 플로팅/보유 상자 이전 문구를 영어 locale 변환 경로에 연결.
+- [x] render-check `languageAction.deep` 확장: Pets 패널, 보스 라벨, 전투 플로팅에서 `Bat Pet`, `Citadel`, `Duel Slash!` readback.
+- [x] 사용자 피드백 반영: Image2 긴 원본 배경은 자르지 않고 2172x724 그대로 유지함을 render-check backgroundLayer로 확인.
+- [x] 검증: RED `박쥐 펫`, FAIL `결투 베기!`, pnpm tsc --noEmit, pnpm test(148), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 55-A Steam 16개 언어 심화: 영어 우편함 `거래소 구매품`이 `Market Purchase품`으로 남는 실제 결손을 `Market Purchase Item`으로 보정.
+- [x] RED/GREEN: `goalText("거래소 구매품", "en")` 실패 확인 후 전체 토큰 추가, pnpm test tests/localize.test.ts(149) PASS.
+- [x] render-check 보강: 영어 locale 별도 페이지에서 시장 갱신/구매 후 우편함 `Market Purchase Item`, 한국어 잔여 0개 readback.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(149), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 56-A Steam 16개 언어 심화: chest mail/reward history/목표 칩/integrity notice를 영어 별도 페이지 deep coverage로 render-check에 연결.
+- [x] 검증: englishDeepCoverage goal/chestMail/integrity `koCount: 0`, pnpm tsc --noEmit, pnpm test(149), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 57-A Steam 16개 언어 심화: 영어 외 14개 locale 목표/우편/보상/정리 안내 core gameplay fallback을 제거하고 render-check `localeGameplayCoverage`로 연결.
+- [x] RED/GREEN: `Boss Progress`, `Held Chests Migrated`, `Chests 4`, `Invalid gear` fallback 실패 확인 후 locale별 core override와 chest detail 변환 보정.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(150), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 58-A Steam 16개 언어 심화: 영어 외 14개 locale 아이템/스킬/룬/마켓 세부 fallback을 제거하고 render-check `localeDetailCoverage`로 연결.
+- [x] RED/GREEN: 프랑스어 `Mage/Slam/HP Rune/No affixes/Sell` fallback 실패 확인 후 14개 locale 세부 gameplay override 확장.
+- [x] 검증: pnpm tsc --noEmit, pnpm test tests/localize.test.ts(152), node e2e/render-check.mjs `localeDetailCoverage.count=14`, `backgroundLayer.size=2172px 724px`, VERDICT PASS.
+- [x] Phase 59-A 게임 플레이/컨텐츠 요소: 54종 몬스터가 수치 차이만 있던 결손을 엘리트 몬스터 4종 속성으로 보완.
+- [x] 실제 연결: 고레벨 스폰 엘리트 메타데이터, 맹독 DoT, 광분/석갑 이동·쿨다운·방어, 보물 보상 배율, 드롭/상자 보너스, DOM 엘리트 라벨/HP 색상.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(155), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs `eliteAction.pass=true`, VERDICT PASS.
+- [x] Phase 60-A 형식만 있는 기능 감사: 스킬 교본이 슬롯만 늘리고 스킬 운용 선택은 고정이던 결손을 `skillTactics.priority`로 보완.
+- [x] 실제 연결: 스킬 패널 `우선` 버튼, 전투 `ensureSkillStates` 우선순위 적용, save version 32 저장/로드 보존, render-check `skillTacticAction` 추가.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(157), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs `skillTacticAction.pass=true`, VERDICT PASS.
+- [x] Phase 61-A 형식만 있는 스탯 감사: `cooldownReduction`/`moveSpeed`가 점수·표기만 있고 전투에 미연결이던 결손 보완.
+- [x] 실제 연결: 장비 재감은 액티브 스킬 쿨다운 단축, 장비 이속은 영웅 이동거리 증가에 반영. RED/GREEN 테스트 2개 추가.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(159), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 62-A 형식만 있는 패시브 감사: 스킬 패널에만 보이던 클래스 패시브를 `equipmentStats` 파생 스탯에 병합.
+- [x] 실제 연결: mage power, warrior defense, archer critChance, rogue attackSpeed, priest maxHp 패시브가 전투 스탯에 반영. RED/GREEN 테스트 2개 추가.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(161), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 63-A 형식만 있는 액티브 버프 감사: `priest_bless`가 지속시간만 남기고 power +8을 적용하지 않던 결손 보완.
+- [x] 실제 연결: `buffSkillId` 저장/만료, 활성 버프 스킬 `stat/statValue`를 `equipmentStats`에 병합. RED/GREEN 테스트 1개 추가.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(162), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 64-A 게임 플레이/빌드성 감사: 파티 조합이 편성 순서만 바꾸던 약점을 조합 시너지로 보완.
+- [x] 실제 연결: 마법사+헌터/전사+사제/헌터+슬레이어/5직업 조합 보너스가 `normalizeParty` 파생 스탯과 파티 패널 `조합 효과`에 반영.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(163), pnpm sim:determinism, pnpm e2e, pnpm build, node e2e/render-check.mjs `partySynergyAction.pass=true`, VERDICT PASS.
+- [x] Phase 65-A 형식만 있는 세트 효과 감사: 세트 보너스가 전투 수치에는 반영되지만 파티 패널에서 보이지 않던 결손 보완.
+- [x] 실제 연결: `activeSetBonuses` 추가, 영웅 카드 `세트 효과` 칩 표시, render-check `setBonusAction.pass=true`.
+- [x] Phase 66-A 적/드랍/용병 체감 보강: 54종 몬스터 데이터가 정적 타일 위주였던 결손을 CC0 애니메이션 시트로 보완.
+- [x] 실제 연결: 슬라임/박쥐/고블린/스켈레톤/오크/데몬/거미/망령/폭군 family별 모션 시트, 몬스터 계열별 드랍 슬롯/타입 성향, `용병 선택` 카드 UI.
+- [x] 검증: pnpm tsc --noEmit, pnpm test(168), pnpm sim:determinism, pnpm e2e, pnpm audit:bg, pnpm build, cargo check, node e2e/render-check.mjs `enemyMotionAction.pass=true`, VERDICT PASS.
+- [x] Phase 67-A 몬스터 미표시 회귀 수정: 액트 보스 상자 대기 중 일반 몬스터 생성이 막히고, 큰 인앱 viewport에서 stage가 y=600으로 밀리던 문제를 함께 보정.
+- [x] 실제 연결: 상자 대기는 다음 보스만 막고 일반 적 4마리 유지, stage/HUD/패널을 724px 루트 기준면 안으로 고정.
+- [x] 검증: pnpm test(168), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, pnpm build, pnpm sim:determinism, pnpm e2e, 인앱 readback stage y=0/enemyCount=4.
+- [x] Phase 68-A 적 상태/보스 외형 가시화: 공격/피격/사망/보스 패턴이 이름만 있고 화면 차이가 약하던 결손을 보완.
+- [x] 실제 연결: 공격 돌진, 피격 플래시, 사망 collapse, 보스 패턴별 크기·필터·오라, render-check `enemyStateVisualAction.pass=true`.
+- [x] 검증: pnpm test(171), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, pnpm build, pnpm sim:determinism, pnpm e2e, pnpm audit:bg, 인앱 readback enemyCount=4/visibleEnemies=4.
+- [x] Phase 69-A 용병별 빌드 추천/장비 적합도: 원작 class/item/skill 빌드성 대비 용병 UI가 장비 방향을 못 알려주던 결손 보완.
+- [x] 실제 연결: `classBuilds`, `gearFit`, 용병 카드 추천/적합도, 잠금 카드 해금 목표, 영웅 카드 장비 추천.
+- [x] 검증: pnpm test(175), pnpm tsc --noEmit, node e2e/render-check.mjs `partyBuildAction.pass=true`, 인앱 파티 패널 readback.
+- [x] Phase 70-A 몬스터 가독성 회귀 수정: DOM상 몬스터는 있으나 실제 화면에서 작고 어두워 배경/이펙트에 묻히던 문제 보완.
+- [x] 실제 연결: 몬스터 스케일 상향, 기본 윤곽/그림자, 화면용 적 분산 배치, render-check 적 rect를 `.dom-enemy` 기준으로 보강.
+- [x] 검증: pnpm test(175), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, pnpm build, pnpm sim:determinism, pnpm e2e, pnpm audit:bg, 인앱 readback visibleEnemies=4.
+- [x] Phase 71-A 몬스터 단계 난이도: 고레벨 몬스터가 너무 쉽게 잡히던 문제를 `enemyPowerStage` 단계 곡선으로 보완.
+- [x] 실제 연결: 일반 적/보스 HP·공격·방어가 단계적으로 상승하고 HUD에 `위협 S단계`가 표시됨.
+- [x] 검증: pnpm test(181), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, pnpm sim:determinism, pnpm build.
+- [x] Phase 72-A 신규 직업 5종과 선택 UI: 기사/레인저/소서러/성기사/드루이드 추가.
+- [x] 실제 연결: 스탯, 스킬 20개, 패시브, 장비 추천, Cube 타입, 파티 시너지, atlas 렌더 프레임, 한/영 표기, 패널 스크롤 UI 연결.
+- [x] 진입 보정: 고레벨 세이브에서 새 직업을 편성하면 현재 파티 평균 기반 훈련 장비와 풀HP로 시작.
+- [x] 인앱 검증: localhost:1420에서 성기사 고용 후 S1 배치, 전투 카드/스킬/장비 추천 표시 확인.
+- [x] 검증: pnpm test(182), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS 및 rosterAction.recruit.pass=true, pnpm sim:determinism, pnpm build.
+- [x] Phase 73-A 신규 직업 locale/roster 저장 보존: 신규 5직업 역할/20스킬을 14개 locale에 연결, render-check localeDetailCoverage가 파티/스킬 패널로 검수.
+- [x] 저장 버그 수정: rune partySize를 고려하지 않아 5인 formation이 저장/로드 시 mage/warrior로 잘리던 문제를 RED/GREEN으로 보완.
+- [x] 검증: pnpm test(184), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 파티 패널 showsAllNewClasses=true.
+- [x] Phase 74-A 신규 직업 전용 FX/무기 부유 회귀 수정: 신규 5직업 액티브 15개 스킬에 시전/타격 2단계 전용 FX를 연결.
+- [x] 렌더 수정: 잘못된 `rpg_classes` atlas 신규 직업 프레임을 full-body Puny 시트로 교체해 무기만 떠다니던 화면 회귀 제거.
+- [x] 검증: pnpm test(185), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, pnpm sim:determinism, pnpm build, pnpm e2e, 인앱 readback hasAtlasPlayer=false.
+- [x] Phase 75-A 보스별 드랍 목표/파밍 전략 표면: 8개 보스 패턴에 slot/type 목표 드랍을 연결하고 boss/act boss chest가 해당 목표를 따르도록 보완.
+- [x] 실제 연결: `다음 보스` 목표 피드에 `드랍 ...` 표시, 보스 DOM `data-boss-loot`, 영어/locale 보스 드랍 토큰, legacy/custom boss metadata 보강.
+- [x] 검증: pnpm test(186), pnpm tsc --noEmit, node e2e/render-check.mjs VERDICT PASS, pnpm sim:determinism, pnpm build, pnpm e2e, 인앱 readback `T4 A3-10 BOSS · 드랍 수호 장신구`.
+- [x] Phase 76-A 캐릭터 dead 프레임/생존자 카메라 회귀 수정: 누운/무기-only dead 프레임을 전신 fallback으로 바꾸고 카메라가 첫 생존 영웅을 따라가도록 보완.
+- [x] 검증: pnpm test(189), pnpm tsc --noEmit, 인앱 브라우저 readback `walk` 영웅 2명 중앙 표시, dead 리더는 카메라 밖 이동.
+- [x] Phase 77-A 영웅 방향/공격/스킬/피격/사망 모션 보강: 스킬 모션을 기본 공격과 분리하고 one-shot 표시 모션을 idle로 복귀시키며 skill/hit/dead 시각 상태를 보강.
+- [x] 검증: pnpm test(191), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, heroMotionAction.pass=true, 인앱 브라우저 콘솔 오류 0.
+- [x] Phase 78-A 실제 Pause animation: PAUSE 글자만 바뀌던 구현을 runtime pause로 연결해 tick/worldX/effect aging 정지와 pause/play 버튼/Space 입력을 보강.
+- [x] 검증: pnpm test(192), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, pauseAction.pass=true.
+- [x] Phase 79-A 스킬 전용 프레임 + 데스 settle 모션: 10개 직업 `skill` 프레임을 Puny 20-21열에 연결하고 skill->attack 치환 제거, death는 짧은 collapse 뒤 전신 fallback으로 settle.
+- [x] 검증: pnpm test(193), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, heroMotionAction.pass=true, 인앱 브라우저 localhost:1420 재로드 확인.
+- [x] Phase 80-A 캐릭터 모션 체감 보강: 영웅 death가 prone death 셀에 누워 보이지 않도록 hit 전신 프레임 collapse로 시작하고, attack/skill/hit/dead 루트 모션 효과를 추가.
+- [x] 검증: pnpm test(193), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, heroMotionAction.pass=true, 인앱 브라우저 재로드 오류 0, web_game_client 플레이 화면 캡처 확인.
+- [x] Phase 81-A OST 선택 + BGM 트랙 전환: Steam Soundtrack DLC/Supporter bundle 표면 대비 단일 BGM 결손을 OST 3트랙 선택과 BGM 교체로 보완.
+- [x] 검증: pnpm test(194), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, audioAction.pass=true, 인앱 브라우저 localhost:1420 최신 화면 오류 0.
+- [x] Phase 82-A Supporter Pack 펫 패시브 보상: 검/나비/드래곤 펫을 보유 패시브로 연결하고 EXP/골드/일반 상자 보너스를 전투/상자/오프라인 보상에 반영.
+- [x] 검증: pnpm test(199), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, petAction.pass=true.
+- [x] Phase 83-A 반복 액션 모션 시작점 + 시각 체감 보강: `motionTick` 기반으로 공격/스킬/피격/사망/DoT/수동강타 시작점을 재기록하고, 영웅 표시를 64px로 키움.
+- [x] 보스 패턴 추가 피해도 현재 전투 tick을 직접 전달해 피격/사망 모션 시작점이 어긋나지 않도록 정리.
+- [x] 검증: pnpm test(199), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, heroMotionAction.pass=true, 인앱 readback 64x64 확인.
+- [x] Phase 84-A 진행 지역 + Image2 배경 표면 강화: 10개 배경을 지역 메타로 승격하고 HUD/다음 보스 목표/DOM/readback에 현재 지역명을 표시.
+- [x] 검수 보정: 목표 카드 폭을 1280px 화면에서도 읽히게 넓히고, panel overlap 판정을 x/y 실제 교차로 수정.
+- [x] 검증: pnpm test(200), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, web_game_client 스크린샷 확인.
+- [x] Phase 85-A 캐릭터 시선/공격/스킬/피격/데스 모션 보정: Puny 영웅 10개 직업 모션을 오른쪽 보기 행(y=192)으로 통일.
+- [x] 실제 연결: death는 전신 hit로 시작한 뒤 전용 death 셀에 settle하고, root transform이 눕거나 찌그러뜨리는 효과를 제거.
+- [x] 검증: pnpm test(201), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 readback cell=128,192.
+- [x] Phase 86-A 신규 직업 전용 런타임 시트 연결: 기사/레인저/소서러/성기사/드루이드가 기존 베이스 시트를 공유하던 플레이스홀더 결손을 전용 PNG 5종으로 보완.
+- [x] 실제 연결: `src/assets/characters/generated/*.png`, `puny-knight/ranger/sorcerer/paladin/druid` 매핑, render-check `newClassFxAction.dedicatedSheets` 5종 확인.
+- [x] 검증: pnpm test(202), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 readback generated/paladin.png.
+- [x] Phase 87-A 영웅 모션 실플레이 가독성 보정: 영웅을 96px로 키우고 attack/skill/hit 유지 시간과 phase readback을 늘려 정지처럼 보이는 문제를 보완.
+- [x] 데스 보정: prone death 셀 사용을 중단하고 전신 hit 셀 기반 fall/settle/fade로 처리해 누워서 가만히 보이는 잔상 제거.
+- [x] 검증: pnpm test(202), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 readback 96x96/콘솔 오류 0.
+- [x] Phase 88-A 보스 드랍 목표 실표면 강화: 보스 이름만 보이던 전투 라벨을 제목/드랍 2줄로 바꿔 파밍 목표를 바로 읽히게 함.
+- [x] 실제 연결: `enemyLabelLines`, `.dom-boss-loot`, render-check `bossAction` visible label 판정을 추가.
+- [x] 검증: pnpm test(203), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 goal/readback 콘솔 오류 0.
+- [x] Phase 89-A 보스 패턴별 모션 프로필 구현: 보스가 일반 몬스터 프레임을 그대로 재사용하던 결손을 `boss-*` 프로필로 보완.
+- [x] 실제 연결: 8개 보스 패턴별 walk/attack/hit/dead 프레임 세트, DOM `data-motion-profile`, render-check `boss-crusher` 판정 추가.
+- [x] 검증: pnpm test(204), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 적 프로필/콘솔 오류 0.
+- [x] Phase 90-A 캐릭터 모션 프레임 진행/인앱 루프 보정: attack/skill 프레임을 홀드 시간에 맞춰 나누고 hit/dead를 full-body fallback으로 정착.
+- [x] 실제 연결: legacy one-shot `motionTick` 누락 정리, RAF stall interval fallback, render-check 시작/중간/정착 hero frame 변화 검사, real-time e2e tick 증가 검사.
+- [x] 검증: pnpm test(207), pnpm tsc --noEmit, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, pnpm sim:determinism, pnpm build, 인앱 hero cell/배경 실시간 변화 및 오류 0.
+- [x] Phase 90-B 모션 재검수: 인앱에서 hero cell 변화/방향/가시성/콘솔 오류 0 확인, render-check heroMotionAction.pass=true와 pnpm e2e 재통과.
+- [x] Phase 91-A 상자 자동개봉 룬/토글/쿨다운: 일반/보스 자동개봉 골드 룬, 토글, 300s/600s 쿨다운, 저장 보존, render-check 실제 자동개봉 판정 추가.
+- [x] 검증: pnpm test(211), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, pnpm e2e(3 passed), 인앱 룬 패널 자동 버튼 확인.
+- [x] Phase 92-A 펫 선택/동행 스프라이트: `PetState.active`, 해금/지원자 펫 선택, 저장 보존, 펫 패널 선택 버튼, 실제 `.dom-pet` 애니메이션 동행 렌더 연결.
+- [x] 검증: pnpm vitest run tests/pets_portal_mailbox.test.ts tests/save.test.ts, pnpm test(212), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, node e2e/render-check.mjs VERDICT PASS, pnpm e2e(3 passed), 인앱 박쥐→드래곤 동행 선택/콘솔 오류 0 확인.
+- [x] Phase 93-A 전멸 상태 dead 모션 고정 회귀 차단: death 프레임을 hit→짧은 death collapse→idle settle로 단계화하고, 파티 전멸 54tick 후 일부 HP 부활로 누워 정지한 화면을 방지.
+- [x] 검증: pnpm vitest run tests/domRenderer.test.ts tests/tick.test.ts RED→GREEN, pnpm test(213), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 브라우저 walk/skill 샘플과 web_game_client 플레이 캡처 확인.
+- [x] Phase 94-A 원본식 보관함 9개 큐브 합성: 원본 Cube Synthesis의 9개 같은 등급→상위 등급 1개 루프를 보관함/큐브/획득 이력/UI에 연결.
+- [x] 실제 연결: `synthesizeStashItems`, `makeItemAtRarity`, Cube 패널 `보관합성` 버튼, render-check `stashSynthesisAction.pass=true`.
+- [x] 검증: pnpm vitest run tests/cube.test.ts RED→GREEN, pnpm test(215), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, screenshots/05c-cube-synthesis.png와 인앱 Cube 버튼 확인.
+- [x] Phase 95-A 원본 Rune of Awakening/두 번째 스킬 슬롯: 50,000G `rune-awakening`/`각성 룬`을 추가하고 두 번째 액티브 스킬 슬롯을 원작명/가격으로 연결.
+- [x] 실제 연결: 첫 스킬 쿨다운 시 두 번째 스킬 시전 테스트, 영어 `Rune of Awakening`, render-check 룬 구매 경로와 인앱 룬 패널 readback 확인.
+- [x] 검증: pnpm vitest run tests/runes.test.ts tests/skills.test.ts RED→GREEN, pnpm test(218), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 96-A 캐릭터 시선 행/데스 모션 재정정: 인앱에서 `walk`인데도 누운 듯 보이던 문제를 Puny 방향 행 오판으로 확정하고, 실제 우향 행 `y=64`로 정정.
+- [x] 실제 연결: 10개 직업 idle/walk/attack/skill/hit/dead 모두 `y=64`, death는 `hit -> dead -> dead hold`, render-check `heroMotionAction.pass=true`.
+- [x] 검증: pnpm vitest run tests/domRenderer.test.ts RED→GREEN, pnpm test(218), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 readback allEastRow=true/콘솔 오류 0.
+- [x] Phase 97-A TBH 하단 작업표시줄 스케일/바닥 정렬: 전체 높이 맵/큰 영웅을 원본식 하단 companion로 축소하고, Image2 원본 배경은 찌그러뜨리지 않고 하단 지형 band로 노출.
+- [x] 실제 연결: world band 130px, foot offset 101px, 영웅 48px, 일반 적 40~61px, 하단 점유 85~108px, render-check `taskbarCompanion.pass=true`.
+- [x] 검증: pnpm vitest run tests/domRenderer.test.ts, pnpm test(219), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 127.0.0.1:1420 하단 배치/콘솔 오류 0.
+- [x] Phase 98-A 보관함 자동분해/정렬/필터 전략 표면: 원본 TBH의 loot/items/builds/Cube 루프 대비 약했던 보관함을 파밍 콘솔로 보강.
+- [x] 실제 연결: 자동분해/등급 기준, 슬롯 필터, 점수/희귀도/신규 정렬, 장비 점수 표시, 추천장착 교체 장비 보존, Cube 9개 합성 재료 자동분해 보호.
+- [x] 검증: pnpm vitest run tests/stash.test.ts tests/save.test.ts, pnpm test(223), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, screenshots/04b-stash.png·04c-stash-policy-drop.png 확인, 인앱 보관함 정책 버튼 11/활성 3 readback.
+- [x] Phase 99-A 보관함 overflow/추천 이유 + FX 포함 하단 점유 게이트: full stash의 더 좋은 드롭 보존, 직업/스탯 추천 이유, 보스 FX 포함 하단 점유 검수를 보강.
+- [x] 실제 연결: `stashItemAdvice`가 직업 적합/스탯 델타/세트 이유를 반환하고, 보관함 카드가 추천 직업과 이유를 표시하며, overflow 교체값이 빌드 적합/합성 재료 보호를 반영.
+- [x] 검증: pnpm vitest run tests/stash.test.ts tests/save.test.ts(31), pnpm test(228), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 worldHeight=130/heroMax=48/enemyMax=54/occupiedWithFx=89.
+- [x] Phase 100-A 장비 잠금 + 하단 full-viewport taskbar 고정: 보관함 장비 잠금/보존과 브라우저 높이 전체 기준 하단 밀착을 보강.
+- [x] 실제 연결: locked 장비는 자동분해, overflow, 판매, 분해, 추천장착, Cube 보관합성 재료에서 제외되고 패널에 잠금 배지/비활성 버튼으로 표시됨.
+- [x] 하단 보정: body/stage를 100vh로 채우고 world band 96~116px, 영웅 43~48px, 일반 적 62px 이하 수준으로 축소해 MacBook 방치 감상 방해를 줄임.
+- [x] 검증: pnpm test(235), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 1279x1324 stageBottomGap=0/bottomGap=6/occupied=85/콘솔 오류 0.
+- [x] Phase 101-A Tauri 앱 창 바닥 고정: `visibleFrame.y + 150` 때문에 앱 띠가 화면 바닥에서 뜰 수 있던 배치를 visibleFrame 하단 원점으로 재고정.
+- [x] 실제 연결: `overlay_bottom_y`/`overlay_band_height` 순수 함수와 Rust 단위 테스트로 macOS taskbar band 원점/높이 회귀를 고정.
+- [x] 검증: cargo test(2 passed), pnpm tsc --noEmit, pnpm build, 브라우저 1279x720 world 619..720/hero bottom 715~719 실측.
+- [x] Phase 102-A 빌드 프리셋 저장/불러오기: 원본식 직업·스킬·아이템 빌드 전략 결손을 3칸 프리셋으로 보강.
+- [x] 실제 연결: 진형, 스킬 우선순위, 보관함 자동분해/필터/정렬, 선택 펫을 저장/복원하고 파티 패널 저장/불러오기 버튼으로 노출.
+- [x] 검증: pnpm test(239), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs 2회 PASS/buildPresetAction.pass=true.
+- [x] Phase 103-A 인앱 오래된 세이브 하단 클램프: 오래 실행된 로컬 세이브의 y 드리프트도 actor bottom이 화면 밖으로 빠지지 않게 보정.
+- [x] 실제 연결: `entityScreenRect` x/bottom stage 클램프, 하단 드리프트 회귀 테스트, 인앱 `bottomGap=0`, `world=1208..1324`, 콘솔 오류 0 확인.
+- [x] 검증: pnpm test(240), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 104-A 파티 장비 세트 일괄 추천장착: 개별 아이템 점수 위주 추천을 파티 전체 빌드 전략 추천으로 확장.
+- [x] 실제 연결: `stashAutoEquipPlan`/`equipRecommendedStashSet`, 직업 선호 타입·핵심 스탯·세트 보너스 합산, 보관함 `장비 전략`/`추천 일괄장착` UI와 render-check `stashSetAction`.
+- [x] 검증: pnpm test(243), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 보관함 버튼 및 하단 bottomGap=0/콘솔 오류 0.
+- [x] Phase 105-A 플레이 stage 자체 하단 band 고정: actor/world만이 아니라 `#stage`/canvas 플레이 레이어 자체를 하단 전투 band로 제한.
+- [x] 실제 연결: CSS `--play-band-height`, bottom anchor, render-check `stageIsBottomBand` 게이트 추가로 full-height stage 회귀 차단.
+- [x] 검증: pnpm test(243), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 stage h=220/top=1104/bottomGap=0/콘솔 오류 0.
+- [x] Phase 106-A 장기 방치 soak 안정성 게이트: 원본식 오래 켜두는 taskbar idle 품질을 위해 240초 가상 방치 샘플을 render-check에 추가.
+- [x] 실제 연결: `idleSoakAction`이 stage child/actor/floats/effects/save bytes/하단 band를 검수하고, 기존 `runeAction`은 실제 rank 도달 확인으로 안정화.
+- [x] 검증: pnpm test(243), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, soak stageChildren 33/floats 7/effects 1/saveBytes 10178, 인앱 오류 0.
+- [x] Phase 107-A 하단 HUD/taskbar 정렬 회귀 수정: 전투 stage는 하단이었지만 목표 카드와 패널 도크가 화면 상단에 떠 전체 플레이 UI가 중앙/상단처럼 보이던 문제를 재현.
+- [x] 실제 연결: `#goal-feed`/`#panel-dock`을 하단 band로 이동하고, 패널이 열렸을 때 목표 카드가 패널과 겹치지 않도록 오른쪽 여백을 예약.
+- [x] 검증: pnpm test(243), pnpm tsc --noEmit, pnpm build, node e2e/render-check.mjs VERDICT PASS, `floatingUiInBand=true`, 인앱 1279x1324 stage bottomGap=0/목표카드 t=1117/도크 t=1114/콘솔 오류 0.
+- [x] Phase 108-A 후반 보스 상자 희귀도 floor: 낮은 RNG roll로 T4 boss/act boss 상자가 Common까지 떨어지던 파밍 결손을 테스트로 재현.
+- [x] 실제 연결: 일반 상자는 기존 희귀도 곡선을 유지하고, boss는 T2 Rare/T3 Legendary/T4 Immortal, act boss는 T1 Rare~T4 Arcana 최소 등급 적용.
+- [x] 검증: targeted 29 passed, pnpm test(247), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS.
+- [x] Phase 109-A 보스 상자 pity 누적 보장: 반복 보스 파밍이 다음 고등급 장비로 이어지는 누적 보장이 없던 결손을 테스트로 재현.
+- [x] 실제 연결: boss/act boss 공유 bossPity, 6/12/20/30개 Arcana/Beyond/Celestial/Divine floor, Beyond+ 리셋, 목표 카드 `보스 보정 n/m`, save version 36.
+- [x] 검증: pnpm vitest run tests/rewards.test.ts tests/goals.test.ts tests/save.test.ts tests/localize.test.ts 51 passed.
+- [x] Phase 110-A actor 세로 드리프트 하단 고정: 인앱 세이브에서 일부 영웅 bottom이 stage 하단보다 70px 이상 떠 플레이가 가운데처럼 보이던 문제를 재현.
+- [x] 실제 연결: `entityScreenRect` actor bottom floor를 stage 하단 8px 이내로 고정하고 render-check `allActorsGrounded/maxActorBottomGap` 게이트를 추가.
+- [x] 검증: pnpm test(251), pnpm tsc --noEmit, pnpm sim:determinism, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS/maxActorBottomGap=8.
+- [x] Phase 111-A 시장 수요/고희귀 선적 프리미엄: 고희귀 장비의 시장 demand와 선적가 프리미엄을 `marketQuote`로 연결.
+- [x] 실제 연결: 거래소 카드/선적 대기열/판매 버튼이 `시장 <rarity> xN.NN`, 즉시판매가, 선적가를 표시하고 render-check `quoteVisible`로 고정.
+- [x] Phase 112-A 목표/패널 도크 ground 밀착: stage/actor는 하단이었지만 목표 카드/패널 도크가 58~80px 위에 떠 보이던 UI를 바닥 레이어 14px 위로 낮춤.
+- [x] 검증: pnpm test(253), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 1279x1324 stageBottom=0/actorBottom=0/goalToGround=14/dockToGround=14/콘솔 오류 0.
+- [x] Phase 113-A 플레이 레이어 viewport 하단 고정: `#stage`/canvas/HUD 도크/패널을 `fixed`로 통일해 문서 기준이 아닌 화면 기준 하단에 붙도록 보정.
+- [x] 회귀 방지: render-check `fixedLayers` 게이트 추가. 검증: pnpm test(253), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS/fixedLayers=true/stageBottomGap=0/bottomGap=1, 인앱 1279x1324 stage=1104..1324 fixed/actorBottomGap=-1..8.
+- [x] Phase 114-A 시장 선적 유찰/반송 정산: 선적이 demand별 확률로 판매/반송되도록 하고, 실패 장비는 옵션 손실 없이 우편으로 반환.
+- [x] 실제 연결: `marketShipSettlement`, `선적 정산/선적 반송` 이력, 거래소/판매 버튼/대기열 `성공률 NN%`, pending shipment save 중복 수금 방지.
+- [x] 검증: targeted 44 passed, pnpm test(256), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS/chanceVisible=true/OFFSCREEN_COUNT 0, 인앱 하단 bottom gap 0/콘솔 오류 0.
+- [x] Phase 115-A 보관함 장비 직접 선적: 보관함 파밍품을 장착하지 않고 바로 Trade Ship에 올리는 루프를 추가.
+- [x] 실제 연결: `listItemOnShip` 공통화, `listStashItemOnShip`, 보관함 카드 `선적 가격 · 성공률` 버튼, 잠금/슬롯 부족 차단, render-check `stashShipAction`.
+- [x] 검증: targeted 54 passed, pnpm test(258), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS/stashShipAction.pass=true/OFFSCREEN_COUNT 0, 인앱 하단 bottom gap 0/콘솔 오류 0.
+- [x] Phase 116-A tall viewport 하단 밀착 + 시장 수요 이벤트: 1279x1324 인앱 높이에서도 stage/actor가 화면 하단 바닥에 붙는 `tallViewportAction` 게이트를 추가.
+- [x] 실제 연결: `marketDemandEvent`/`marketQuoteForState`, 선적 listing 수요 보너스 저장, 거래소 요약/카드 `인기 <슬롯> +18% · 전환 nT` 표시, render-check `trendVisible`.
+- [x] 검증: targeted 46 passed, pnpm test(260), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS/tallViewportAction.pass=true/trendVisible=true, 인앱 1279x1324 stageBottomGap=0/actorBottomGap=0/콘솔 오류 0.
+- [x] Phase 117-A 보관함 수요 일괄선적: 원본식 방치 파밍/Market 루프를 위해 보관함 장비를 현재 인기 슬롯/선적가/점수 순으로 남은 선적 칸까지 일괄 등록.
+- [x] 실제 연결: `stashShipPlan`, `listRecommendedStashItemsOnShip`, 보관함 `수요 선적` 행/`수요 일괄선적` 버튼, 잠금 장비 보호, render-check `stashBatchShipAction`.
+- [x] 검수 보정: render-check 배경/상태 레이스, 보스 이벤트 대기, 보관함 판매 판정 플래키를 실제 효과 기준으로 안정화.
+- [x] 검증: pnpm test(262), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(3 passed), node e2e/render-check.mjs VERDICT PASS/stashBatchShipAction.pass=true, screenshots/04i-stash-batch-ship.png 확인.
+- [x] Phase 118-A 패널/도크 플레이 밴드 침범 제거: 큰 패널과 도크가 하단 stage를 덮어 게임이 가운데에 뜬 것처럼 보이던 회귀를 재현하고 분리.
+- [x] 실제 연결: `--play-band-size`/`--panel-bottom-offset`, `#party-panels`/`#panel-dock`/`#goal-feed`를 stage 위로 배치, render-check `floatingUiAboveBand`로 고정.
+- [x] 검증: 신규 Playwright 테스트 RED→GREEN, pnpm test(262), 인앱 1279x1324 actorBottomGap=0/panelToStageGap=12/dockToStageGap=10/goalToStageGap=10.
+- [x] Phase 119-A 보관함 자동선적 정책: 방치 중에도 안전한 보관함 장비가 Trade Ship/Market 루프로 자동 순환되도록 보강.
+- [x] 실제 연결: `autoShip`, `processStashAutoShip`, `toggleStashAutoShip`, 보관함 `자동선적` 토글, tick 자동 실행, preset/save/localize/window hook 반영.
+- [x] 검증: pnpm test(265), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(4 passed), node e2e/render-check.mjs VERDICT PASS/stashAutoShipAction.pass=true.
+- [x] Phase 120-A 샘플 재생 계층: 6개 배경 트랙, 14개 액션 큐를 추가하고 기존 단순 톤 재생을 파일 기반 재생으로 교체.
+- [x] 실제 연결: 설정 패널 선택/전체·배경·액션 볼륨, 전투/골드/상자/스킬 이벤트별 큐, 작은 화면 패널 wheel/touch 스크롤을 연결.
+- [x] 검증: pnpm exec vitest run tests, pnpm tsc --noEmit, pnpm build, E2E_URL=127.0.0.1:1420 pnpm e2e, render-check VERDICT PASS/sampleBacked=true/trackCount=6/cueCount=14, screenshots/02-after-combat.png·03b-settings.png 확인.
+- [x] Phase 121-A 패널 클릭 안정화: 프레임마다 패널 DOM이 갈아끼워져 `용병 고용` 등 버튼이 detached 되던 문제를 force render/status update 분리로 수정.
+- [x] 실제 연결: held mouse recruit, 패널 wheel/scroll 보존, 모바일 grid clipping, dock/goal/panel overlap 회귀 테스트를 추가.
+- [x] Phase 122-A 무료 배포 경계/오디오 안정화: runtime asset credit gate, 무료 배포 문서, 앱 아이콘 교체, SFX pool로 WebMediaPlayer 과다 생성 방지.
+- [x] 검증: pnpm test(271), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(10 passed), render-check VERDICT PASS/consoleErrors 0/OFFSCREEN_COUNT 0.
+- [x] Phase 123-A 액션 큐 다양성/설정 패널 회귀 보강: 중복 해시 SFX 10개를 고유 질감으로 분리하고 실제 WAV 길이/RMS/중복 테스트를 추가.
+- [x] 실제 연결: 360px 설정 패널 오디오 컨트롤 클리핑, 음소거, 초기화 버튼을 Playwright E2E로 고정.
+- [x] 검증: pnpm exec vitest run tests(275), pnpm tsc --noEmit, pnpm build, pnpm e2e(12 passed), render-check VERDICT PASS/OFFSCREEN_COUNT 0, screenshots/03b-settings.png 확인.
+- [x] Phase 124-A 고용 경제/전투 밸런스/보스 패턴: 용병 고용에 단계 조건+계약금+버튼 비활성/조건 문구를 추가하고, 마법 광역 기본타 보조 피해를 낮춤.
+- [x] 보스 보강: 8패턴 반복을 12패턴으로 늘리고 신규 패턴의 전투 효과, 드랍 타깃, 화면 FX를 연결.
+- [x] 검증: pnpm test(275), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(12 passed), render-check VERDICT PASS/consoleErrors 0/OFFSCREEN_COUNT 0.
+- [x] Phase 125-A 고용 버튼 상태/클릭 오해 방지: 조건 미달 버튼이 초록색 `고용`으로 보여 클릭 오류처럼 느껴지던 문제를 재현하고 라벨/스타일을 분리.
+- [x] 실제 연결: 가능 상태는 `고용 nG`, 불가 상태는 `골드 부족`/`지역 부족`/`조건 미충족`, disabled cursor는 `not-allowed`로 표시.
+- [x] 검증: 신규 Playwright 테스트 RED→GREEN, pnpm test(275), pnpm tsc --noEmit, pnpm build, pnpm e2e(13 passed), render-check VERDICT PASS, 인앱 기사 고용 클릭 성공/콘솔 오류 0.
+- [x] Phase 126-A 방치 파밍 자동개봉 체감 보강: 300초/600초 자동개봉 쿨다운 때문에 장비 흐름이 늦던 문제를 90초/180초와 일반 5개 배치 개봉으로 조정.
+- [x] 실제 연결: 3분 이내 자동개봉 재개, 일반 상자 batch open, 보관함 장비 전환이 빠르게 보이도록 `rewards` 루프를 보강.
+- [x] 검증: 신규 테스트 RED→GREEN, pnpm test(277), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(13 passed), render-check VERDICT PASS, 300초 샘플 autoOpened=18/stash=12.
+- [x] Phase 127-A 슬레이어 함정 픽 완화 + 인앱 고용 재검증: 근접 암살자 생존/회전 보상이 낮던 문제를 테스트로 고정하고 슬레이어 기본 스탯/처형을 상향.
+- [x] 실제 연결: effective health/처형 회전 테스트 RED→GREEN, 인앱 `#party-panels`에서 소서러 고용 클릭 성공 및 편성 버튼 5개 생성 확인.
+- [x] 검증: pnpm test(279), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(13 passed), render-check VERDICT PASS/OFFSCREEN_COUNT 0, 인앱 worldBottom=0.
+- [x] Phase 128-A ElevenLabs 원격 사운드 교체: 제공된 키를 저장하지 않고 1회 배치로 BGM 6개/SFX 14개를 생성해 기존 파일명 그대로 교체.
+- [x] 실제 연결: Music API 결과는 15.9~18초 루프 WAV, Sound Effects API 결과는 0.48~1.08초 액션 WAV로 변환하고 고유 해시/음량 검사를 통과.
+- [x] 검증: ELEVEN_API_BATCH_PASS, audio targeted 8 passed, pnpm test(279), pnpm tsc --noEmit, pnpm build, pnpm e2e(13 passed), render-check VERDICT PASS/sampleBacked=true/trackCount=6/cueCount=14, screenshots/03b-settings.png 확인.
+- [x] Phase 129-A 보스 즉사 패턴 완화: `executioner`/`bombardier` 기본타+패턴 추가타가 같은 틱에 선두를 즉사시키던 문제를 첫 타격 생존선 테스트로 고정.
+- [x] 실제 연결: 보스 패턴 추가타는 최대 체력 15% 생존선을 남기고, 기본타 위험도는 유지해 장비 파밍/힐러 대응 여지를 살림.
+- [x] 검증: targeted 17 passed, pnpm test(280), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(13 passed), render-check VERDICT PASS, 인앱 panelOpen/worldBottom=0.
+- [x] Phase 130-A 몬스터 pack 문법/도크 클릭 혼동/보스 렌더 fallback: late normal wave를 role pack으로 만들고, 한 글자 도크를 한글 라벨로 교체, 빠진 신규 보스 패턴 애니메이션을 추가.
+- [x] 실제 연결: `spawnEnemyPack`, `addEnemyPack`, 도크 `파티/장비/스킬/거래...` 라벨+aria, 12개 보스 프레임/비주얼 매핑, render-check 자동분해 seed 안정화.
+- [x] 검증: pnpm test(281), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(14 passed), render-check VERDICT PASS, 인앱 `파티`는 용병 선택·`거래`는 거래소로 클릭 성공.
+- [x] Phase 131-A 보충 몬스터 pack 문법 + 모바일 버튼 검증 보강: 생존 pack에서 빠진 `packRoleIndex`만 보충하도록 `packId`/role slot 메타를 추가.
+- [x] 실제 연결: 후반 wave 중간/후열 결손과 생존 배열 순서 변경을 spawn 테스트로 고정하고, 모바일 13개 도크/고용/보관함 실클릭 E2E를 추가.
+- [x] 검증: pnpm test(284), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(17 passed), render-check VERDICT PASS, 인앱 `거래`/`보관`/보관 필터 클릭 성공.
+- [x] Phase 132-A 용병 고용/편성 버튼 실클릭 명확화: 숫자-only 편성 버튼을 `S1..S5`와 `현재/편성` title/aria-label로 바꿔 고용 후 상태 전환을 명확화.
+- [x] 실제 연결: 스크롤 보정 없는 visible point click 테스트로 `고용` 버튼과 `S1` 편성 버튼이 실제 마우스 좌표에서 작동하는지 고정.
+- [x] 검증: pnpm e2e(17 passed), pnpm test(284), pnpm tsc --noEmit, pnpm build, render-check VERDICT PASS, 인앱 `S1..S5` 반영/전사 S1 클릭 후 사제 S1 복구/콘솔 오류 0.
+- [x] Phase 133-A 거래소 수요 히스토리/알림 보강: 현재/이전 demand cycle을 `최근 수요` 칩으로 표시해 장비 파밍·선적 전략 판단 표면을 추가.
+- [x] 실제 연결: 모바일 거래소에서 `최근 수요`가 보이고 `갱신` 버튼이 실제 클릭되는 E2E, render-check `historyVisible` 게이트로 고정.
+- [x] 검증: pnpm test(285), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(18 passed), render-check VERDICT PASS, 인앱 거래소 `최근 수요`/갱신 클릭 성공.
+- [x] Phase 134-A 고용 잠김 버튼 클릭 피드백: 조건 미충족 고용 버튼을 죽이지 않고 클릭 가능한 안내 버튼으로 바꿔 헤더에 `직업: 이유`를 표시.
+- [x] 실제 연결: 잠김 고용 버튼 enabled 클릭 E2E와 인앱 편성/거래 버튼 실클릭 확인으로 버튼 고장 오해를 줄임.
+- [x] 검증: pnpm test(285), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(18 passed), render-check VERDICT PASS, 인앱 편성/거래 클릭 성공/콘솔 오류 0.
+- [x] Phase 135-A 고희귀 장비 비교/추천 행동 UX: 보관함 카드에 기존 stash 판단을 재사용한 `추천 행동`과 교체 대상/점수 차이 `비교` 줄을 추가.
+- [x] 실제 연결: `stashItemAdvice.currentItem/rawGain`, `stashRecommendedAction(equip/ship/keep)`, 모바일 보관함 E2E의 `.stash-action`/`.stash-compare` 표시 검증으로 고정.
+- [x] 검증: pnpm test(287), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(18 passed), render-check VERDICT PASS, 인앱 보관함 `추천 행동`/`비교` 표시 확인.
+- [x] Phase 136-A 파티 버튼 클릭 피드백: 고용/편성 버튼은 동작해도 결과가 작게 묻혀 클릭 실패처럼 보이던 문제를 재현.
+- [x] 실제 연결: 패널 내부 `[data-panel-notice]` 알림, 편성 `직업: S번호 편성`, 고용 성공/차단 `직업: 고용/이유` 메시지를 visible-point 클릭 E2E로 고정.
+- [x] 검증: pnpm test(287), pnpm vitest targeted 39, pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(19 passed), render-check VERDICT PASS, 인앱 `전사: S2 편성`/콘솔 오류 0.
+- [x] Phase 137-A 패널별 스크롤 위치 정책: 새 패널은 상단에서 시작하고, 돌아온 기존 패널은 보던 위치를 복원하도록 UX 정책을 고정.
+- [x] 실제 연결: `panelScrollPositions`, `nextPanelScrollTop`, 패널 전환/복귀 E2E로 frame update 스크롤 유지와 panel switch scroll 복원을 함께 검증.
+- [x] 검증: pnpm test(287), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(21 passed), render-check VERDICT PASS, 인앱 party→settings→party 스크롤 복원 확인.
+- [x] Phase 138-A 파티 장비 줄 파밍 판단 보강: 서브에이전트 감사에서 지적된 `파티` 패널 장비 줄의 이름-only 결손을 희귀도/점수/주요 스탯 요약으로 보완.
+- [x] 실제 연결: `renderEquipRow`, `equipMeta`, `equipStatSummary`, `.equip-meta`, `.equip-stats`, E2E `party equipment rows show rarity score and key stats`.
+- [x] 검증: pnpm test(287), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(22 passed), render-check VERDICT PASS, 인앱 장비 줄 `Cosmic · 점수`/스탯 readback 및 콘솔 오류 0.
+- [x] Phase 139-A 고용 완료/전투 도크 held-click 안정화: 전원 고용 상태에서 `고용` 버튼이 사라져 클릭 실패처럼 보이고, 전투 도크가 frame update 중 down/up을 잃던 결손을 재현.
+- [x] 실제 연결: 고용 완료 카드 표시, `현재 S1`/`편성 S1` 라벨, combat dock HTML 캐시, pointer down/up 액션 보존.
+- [x] 검증: 신규 E2E RED→GREEN, pnpm e2e(24 passed), pnpm test(287), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, render-check VERDICT PASS, 인앱 `고용 완료`/`x1 · 1`/콘솔 오류 0.
+- [x] Phase 140-A 직업 추천 기반 자동장착: 파티/보관함 추천은 직업 빌드를 말하지만 드랍/우편 자동장착은 원점수만 보던 결손을 재현.
+- [x] 실제 연결: `autoEquipBest`가 `classBuildPlan` 선호 타입과 핵심 스탯 보너스를 반영해 낮은 원점수라도 직업 빌드에 맞는 장비를 고르게 함.
+- [x] 검증: classBuild RED→GREEN, pnpm test(288), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, render-check VERDICT PASS.
+- [x] Phase 141-A 장착품 직접 액션/버튼 실클릭 보강: 장비 패널 착용품에 보관/선적/판매/분해 버튼과 시장가 줄을 추가.
+- [x] 실제 연결: `stashEquippedItem`, `window.stashEquipped`, 인벤토리 버튼 4종이 보관함/거래소/큐브 상태 변화를 직접 실행하고, hero index 보정으로 안전 처리.
+- [x] 검증: pnpm test(290), pnpm tsc --noEmit, pnpm e2e(26 passed), pnpm sim:determinism PASS, pnpm build, render-check VERDICT PASS, 인앱 `보관` 클릭 후 보관함 이동/파티 편성 클릭 성공/콘솔 오류 0.
+- [x] Phase 142-A 스킬 로드아웃/버튼 실클릭 보강: 스킬 카드에 활성 슬롯/잠금 칩을 추가하고, 현재 S1 버튼은 disabled, 나머지는 `S1 우선`으로 정리.
+- [x] 실제 연결: `tickSkills`가 첫 힐/버프 조건 불충족 시 다음 준비 슬롯으로 fallback해 사제/성기사/드루이드 로테이션이 멈추지 않음.
+- [x] 검증: pnpm test(291), pnpm tsc --noEmit, pnpm e2e(28 passed), pnpm sim:determinism PASS, pnpm build, render-check VERDICT PASS, 인앱 `전사: S1 편성`/`S1 회전베기`/콘솔 오류 0.
+- [x] Phase 143-A 신규 시작/난이도/보상 루프: 첫 실행은 캐릭터 선택만 표시하고 장비·펫·적·보상 없이 시작하도록 변경.
+- [x] 밸런스 보정: 초반/상자 보상과 서포터 보너스를 낮추고, 적 HP/공격/방어·레벨 필요 경험치를 올려 장비 파밍 필요성을 강화.
+- [x] UX/검수 보강: 패널 버튼 pointer 안정화, `?fresh=1` 무저장 미리보기, render-check QA 저장 분리, 적 스프라이트 스케일 하향.
+- [x] 검증: pnpm tsc --noEmit, 전체 vitest 292, 클릭 E2E 4 passed, render-check VERDICT PASS, 인앱 브라우저 `?fresh=1` readback.
+- [x] Phase 144-A 장비 출처/보스 파밍 목표 루프: 상자·몬스터·거래소 장비에 지역/루트/보스/드랍 목표 provenance를 저장하고 파티/보관함/거래소/우편/보상 피드에 `출처` 줄을 표시.
+- [x] 실제 연결: 비업그레이드 몬스터 드랍은 보관함에 남기고, 다음 보스 목표에 추천 직업/장비 타입을 붙여 보스 파밍 방향을 명확화.
+- [x] Phase 145-A 적 난이도/보상 억제: 레벨 1 처치 EXP 6/G2 → EXP 4/G1, 일반 상자 EXP 12 → EXP 5로 낮추고, 레벨 90 적 HP 3176→3947/공격 781→976으로 상향.
+- [x] 검수 보강: 영어 출처 라인 번역, render-check 우편 구매/업적 시드 reload 덮어쓰기 수정.
+- [x] 검증: pnpm test(295), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(30 passed), node e2e/render-check.mjs VERDICT PASS/OFFSCREEN 0.
+- [x] Phase 146-A 인앱 표시 불일치/새 게임/초반 경제 재검수: 오래된 localStorage 고레벨 세이브가 현재 신규 시작 구현과 달라 보이던 문제를 `?fresh=1` readback과 설정 `새 게임` 초기화로 분리.
+- [x] 밸런스 보강: 보스 상자 품질/골드, Trade Ship 120초 대기·낮은 성공률, 오프라인 보상 상한을 낮춰 초반 장비 파밍·보스 벽·전략 선택을 살림.
+- [x] 검증: pnpm test(299), pnpm tsc --noEmit, pnpm build, pnpm e2e(32 passed), node e2e/render-check.mjs VERDICT PASS/OFFSCREEN 0, 인앱 `?fresh=1` 0G/무파티 readback.
+- [x] Phase 147-A 펫 구매/원거리 발사체/보스 재도전: 펫 자동 해금을 제거하고 처치 수+골드 구매로 변경, 원거리 기본 공격에 Kenney CC0 발사체/충돌 PNG를 연결, 보스 전멸 뒤 일반 웨이브 재성장 루프를 추가.
+- [x] 밸런스 보강: 전 직업 고용비를 명시하고 일반 보스 상자를 0.75 게이지 지급으로 낮춰 초반 보상 과속을 억제.
+- [x] 검증: pnpm test(303), pnpm tsc --noEmit, pnpm build, pnpm e2e(32 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 `?fresh=1` 펫 0/구매 버튼/projectile_arrow/콘솔 오류 0.
+- [x] Phase 148-A HP 가시화/패널 정렬 정리: 스타터 HP/ATK/DEF, 전투 영웅 HP 바+숫자, HUD HP/EXP 2단 바, 파티 카드 HP 바를 추가.
+- [x] 레이어 정리: 패널 폭 800px, 용병/장비 그리드 최소 폭 확대, 내부 카드 배경 톤 완화, goal-feed 우측 예약 폭을 패널 폭과 맞춤.
+- [x] 검증: pnpm test(303), pnpm tsc --noEmit, pnpm build, pnpm e2e(34 passed), node e2e/render-check.mjs VERDICT PASS, 인앱 HP 57/57/overflow 0/overlap 0/콘솔 오류 0.
+- [x] Phase 149-A 파밍 목표/장기 방치 밸런스 루프: 포털/다음 보스 목표에 파밍 목표·추천 장비·보스 보정 표시를 추가하고, 보스 보정 누적 시 Cube/업적 목표칩을 노출.
+- [x] 밸런스 보강: 몬스터 드랍 위협도를 레벨 중심으로 제한, 고레벨 처치 골드 완화, 보스 전멸 뒤 stageKills 0 복귀로 일반 웨이브 재성장 루프를 강화.
+- [x] 검증: pnpm test(306), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, overlay E2E 35 passed, node e2e/render-check.mjs VERDICT PASS/OFFSCREEN 0, seed2 15분 113481G/8109공격 → 17701G/898공격.
+- [x] Phase 149-B 구버전 폭주 세이브 자동 정합화: save v38로 올리고, 이전 버전 폭주 경제값은 `save.balance-reset-backup` 보관 후 신규 시작 상태로 fallback.
+- [x] 인앱 검증: `http://127.0.0.1:1420/?phase=149` 새로고침 후 캐릭터 선택, 파티 0, 적 0, 펫 0, 보상 0, 도크/목표 숨김 readback.
+- [x] 검증: tests/save 24, pnpm test 308, pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, overlay E2E 35 passed, render-check VERDICT PASS/OFFSCREEN 0.
+- [x] Phase 150-A 성기사/전체 런타임 에셋 검수: 성기사 PNG를 CC0 Puny 전사 기반 은색/금색 갑옷 시트로 재생성하고, 기본 공격을 근접 검격 프레임으로 전환.
+- [x] 실제 연결: `data-cls`/`data-motion-sheet` readback, `pnpm audit:assets`, render-check `assetCoverageAction`으로 캐릭터 10종/몬스터 시트 6종/펫 정의 8종 런타임 연결 고정.
+- [x] 검증: pnpm test(311), pnpm sim:determinism PASS, pnpm audit:assets PASS, pnpm build, node e2e/render-check.mjs VERDICT PASS, 인앱 `paladin`/`puny-paladin`/깨진 이미지 0.
+- [x] Phase 150-B 인앱 전체 에셋 검수 보드: `?assetAudit=1`에서 캐릭터 10종, 몬스터 family 9종, 펫 8종의 실제 CSS background 시트와 모션을 한 화면에 표시.
+- [x] 실제 연결: `petVisuals.ts`로 펫 시각 매핑을 통합하고 `domRenderer`, `audit_runtime_assets.py`, `enemyFrames.test.ts`가 같은 매핑을 읽도록 보정.
+- [x] 검증: pnpm audit:assets PASS, targeted vitest 34, pnpm build, deployment test, node e2e/render-check.mjs VERDICT PASS, 인앱 보드 hero 10/monster 9/pet 8/missing 0.
+- [x] Phase 153-A 몬스터 무료 에셋 추가/스켈레톤 깨짐 보정: 깨져 보이던 skeleton strip 런타임 사용을 중단하고 `undead` 32x48 스켈레톤 행으로 교체.
+- [x] 실제 연결: Eman Quest CC0 몬스터 6종(beetle/cactus/crystal/eyerock/flameeye/frostturtle)을 추가하고 asset audit/렌더 샘플을 monster 17, enemySheets 14 기준으로 확장.
+- [x] 밸런스 보강: 새 몬스터 체력·공격 상향과 처치 골드 계수 0.55→0.50으로 seed2 15분 골드 21,382G→19,524G.
+- [x] 검증: pnpm audit:assets PASS, pnpm test(312), pnpm tsc --noEmit, pnpm sim:determinism PASS, pnpm build, pnpm e2e(37), node e2e/render-check.mjs VERDICT PASS, 인앱 monster 17/skeleton sheet undead/broken 0.
+- [x] Phase 154-A macOS 배포 앱 하단 방치형 검증: 오래된 `/Applications/tbh-rpg.app`를 최신 `pnpm app:dock` 산출물로 교체하고 실제 실행 창 bounds를 자동 검증.
+- [x] 실제 연결: `scripts/verify_macos_app_bounds.sh`/`pnpm app:verify-bounds` 추가, 실행 앱 PID 28381의 window `x=0 y=857 w=1670 h=260 bottom_gap=0` 확인.
+- [x] 검증: cargo test(3), pnpm test(312), pnpm tsc --noEmit, pnpm audit:assets PASS, pnpm e2e(37), node e2e/render-check.mjs VERDICT PASS, pnpm app:verify-bounds PASS.
+- [x] Phase 155-A macOS 하단 버튼 직접 클릭 복구: `set_ignore_cursor_events(true)` 기본값 때문에 파티/장비 dock 클릭이 통과되던 문제를 확인하고 하단 dock 직접 클릭 가능 상태로 수정.
+- [x] 실제 연결: `/Applications/tbh-rpg.app` 최신 빌드 PID 58612, 파티 클릭 후 window `x=0 y=477 w=1670 h=640`, 장비/스킬/룬/큐브/업적/거래/펫/포탈/우편/보관/통계/설정 OS 클릭 PASS.
+- [x] 검증: cargo test(3), pnpm test(312), pnpm tsc --noEmit, pnpm audit:assets PASS, pnpm app:dock, pnpm app:verify-bounds PASS, pnpm e2e(37), node e2e/render-check.mjs VERDICT PASS, 인앱 phase155 dock 13/broken 0/stageBottomGap 0/consoleErrors 0.
+- [x] Phase 156-A macOS 비활성 창 첫 클릭/패널 전체 검증: Finder가 전면인 상태의 첫 클릭이 앱 활성화만 하고 버튼까지 전달되지 않는 결손을 확인하고 `acceptsFirstMouse:` 런타임 패치로 복구.
+- [x] 실제 연결: `/Applications/tbh-rpg.app` PID 48111/73143에서 파티·장비·스킬·룬·큐브·업적·거래·펫·포탈·우편·보관·통계·설정 첫 클릭 13/13 PASS, 각 패널 640pt 열림/260pt 닫힘 확인.
+- [x] 검증: cargo test(3), pnpm test(313), pnpm tsc --noEmit, pnpm audit:assets PASS, pnpm app:dock, pnpm app:verify-bounds PASS, pnpm e2e(37), node e2e/render-check.mjs VERDICT PASS, 인앱 phase156 dock 13/broken 0/stageBottomGap 0/consoleErrors 0.
+- [ ] 다음 루프 후보: 보스 난이도별 벽 구간 표본을 더 모아 직업별 DPS/힐러 가치와 고용·펫 비용 곡선을 재조정.
