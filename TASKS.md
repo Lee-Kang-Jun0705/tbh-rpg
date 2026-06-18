@@ -1527,6 +1527,15 @@
 - [x] 회귀 검증: `cargo test` 3 passed, `pnpm test` 313, `pnpm exec tsc --noEmit`, `pnpm audit:assets`, `pnpm app:dock`, `pnpm app:verify-bounds`, `pnpm e2e` 37 passed, `node e2e/render-check.mjs` VERDICT PASS
 - [x] 인앱 검증: `http://127.0.0.1:1420/?phase=156&assetAudit=1&clickFix=1`에서 dock 버튼 13개, brokenImages 0, stageBottomGap 0, consoleErrors 0
 
+## Phase 157-A 렉/버벅임 최적화 및 공개 릴리스 — 완료 (2026-06-19)
+
+- [x] 재현/원인: `assetAudit=1` 보드와 HUD/피드가 매 프레임 DOM을 재생성했고, 120Hz 화면에서는 rAF마다 시뮬레이션 1틱이 돌아 30fps 기준보다 빠르게 진행됐음
+- [x] 루프 보강: fixed timestep accumulator와 30fps render throttle을 적용해 장기 방치 중 시뮬레이션 tick을 약 30/s로 고정
+- [x] DOM 최적화: HUD/목표/보상 feed는 내용이 바뀔 때만 갱신하고, asset audit 보드는 6틱 단위로만 다시 그리도록 제한
+- [x] 성능 검증: 3.2초 측정 기준 normal DOM mutation 8216→262, audit 11247→386, tickDelta 97, frame over33ms 0
+- [x] 배포 검증: `pnpm test` 313, `pnpm exec tsc --noEmit`, `pnpm audit:assets`, `pnpm e2e` 37, `node e2e/render-check.mjs` VERDICT PASS, `cargo test` 3, `pnpm app:dock`, `pnpm app:verify-bounds` bottom_gap 0
+- [x] 공개 배포: GitHub main push 완료, `v0.1.1` macOS zip/sha256 공개 릴리스 생성
+
 ## 세션 주요 해결 (2026-06-14)
 
 - **모니터 잘림**: tauri set_position이 노치+멀티모니터에서 실제 NSWindow와 어긋남 → objc `NSWindow setFrame`(NSScreen.visibleFrame + 노치 보정)으로 본체/보조 표시. 모니터 전환 ⌘⇧].
